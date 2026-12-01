@@ -50,3 +50,7 @@ Aaron's morning Telegram game: a risograph/halftone illustration of the moment j
 - Image files land in `/home/harlw/.hermes/cache/generated/images/` — reference by absolute path in MEDIA: lines.
 - If an event ever needs skipping (e.g. too recent/upsetting), it's a library edit: replace prompts/vignette in events.py.
 - The events.py library is large (40 events); when extending, keep the dict keys identical or the cron's picker breaks.
+
+## Archive step (added 2026-12-01)
+
+Every daily run MUST be preserved in the repo's archive/ folder as run_NNN_<event_id>/clue.webp + reveal.webp + notes.md (run number, delivery date, event id, hint, answer, prompts). The cron archives after generating. Push with plain `git push origin main` - the gh credential helper handles auth on this box. Local repo working copy: /home/harlw/.hermes/history-guess-repo. state.json is gitignored, never commit it. Archive failure never blocks the morning puzzle delivery.
