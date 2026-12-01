@@ -19,8 +19,11 @@ A reproducible Hermes Agent setup that posts one puzzle every morning: a risogra
 ```
 history-guess/
 ├── README.md            <- this file
-├── events.py            <- EVENT library: 40 events, each with id, vignette, answer,
-│                           reveal_text, clue_prompt, reveal_prompt
+├── events.py            <- EVENT library: events, each with id, hint, answer,
+│                           clue_prompt, reveal_prompt
+├── archive/             <- every daily run preserved: run_NNN_<event>/ with
+│   │                       clue.webp, reveal.webp, notes.md (see archive/README.md)
+│   └── README.md
 ├── docs/
 │   └── game-skill.md    <- the Hermes skill file (SKILL.md), rules as Aaron set them
 └── state.json           <- runtime state (used_ids, current_event) - NOT committed;
