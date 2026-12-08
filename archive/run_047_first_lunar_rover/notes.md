@@ -1,0 +1,6 @@
+Delivery date (UTC): 2026-12-08
+Event id: first_lunar_rover
+Hint: A folded buggy the size of a lawn chair is being unpacked from the side of a lunar landing craft. Two men in white suits, knee-deep in gray dust, pull, unfold and lock its wheels into place, patting it like a favorite horse. On a world where no wheel has ever turned, they are about to take the first drive.
+Answer: Apollo 15's lunar rover, July 31, 1971 — Dave Scott and Jim Irwin unfolded the first car on the Moon and drove it across the Hadley Plain, logging 17 miles and turning astronauts into lunar motorists.
+Clue prompt: Risograph print in moon-grey, suit-white and gold-foil, halftone dots, a folded aluminum buggy with wire wheels and mesh seats being pulled from a panel on a lunar module, two suited figures seen from behind in the dust, one holding a wrench, a stark gray plain and black sky, no recognizable faces, no text
+Reveal prompt: Risograph print in moon-grey, suit-white and gold-foil, halftone dots, a small four-wheeled rover with mesh seats and a radio dish driving across gray regolith leaving wheel tracks behind it, a figure in a white suit standing on the plain beside it, mountains on the horizon, no text
