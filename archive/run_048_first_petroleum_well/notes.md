@@ -1,0 +1,6 @@
+Delivery date (UTC): 2026-12-10
+Event id: first_petroleum_well
+Hint: A creek valley in western Pennsylvania, 1859. A retired railroad conductor lowers a hand-turned rod down a wooden derrick day after day, past the depth where everyone says oil does not exist. His financial backer runs low on money and writes asking him to stop. That night, in the lamplight, the pump rises, and something dark and thick runs down the rod. He sends the sample instead of the reply.
+Answer: Edwin Drake's first oil well, August 27, 1859 — drilling 69 feet with a steam engine and a hand drill, Drake struck oil at Titusville, Pennsylvania, founding the petroleum industry that would power the next century.
+Clue prompt: Risograph print in derrick-brown, oil-black and creek-green, halftone dots, a small wooden derrick beside a creek in forest, an oilfield worker in 1850s clothes seen from behind cranking a long rod into the ground, a barrel and a steam engine boiler beside the derrick, dusk light, no recognizable faces, no text
+Reveal prompt: Risograph print in derrick-brown, oil-black and creek-green, halftone dots, a close view of a hand pump and a wooden trough of dark crude oil glinting under lantern light, a barrel being filled, a wick of smoke from a lamp, hands in canvas gloves and a tin cup, no faces, no text
