@@ -1,0 +1,89 @@
+diff --git a/README.md b/README.md
+index 1becfe3..6f8c1c4 100644
+--- a/README.md
++++ b/README.md
+@@ -27,9 +27,9 @@ plugin displays `New session`; it does not derive a title from the first prompt
+ or depend on Hermes' internal title-generator module.
+ 
+ Lifecycle notifications (start, completion, interrupted, failed) are suppressed
+-for Hermes subagents and for sessions whose platform is Telegram, because a
+-Telegram-origin session already delivers its normal assistant response through
+-the core Telegram gateway and the plugin copy would duplicate it in the same
++for Hermes subagents and for sessions whose platform is Telegram or cron,
++because Telegram-origin sessions deliver through the core gateway and cron
++sessions deliver their output and failure alerts through the scheduler and the plugin copy would duplicate it in the same
+ chat. Suppression happens before any dedupe/state claim, so an ignored event
+ cannot consume a key a later eligible event might need. Parent-session metadata
+ alone is not used to classify an agent, and missing or other platform values
+diff --git a/hermes_telegram_notify/hooks.py b/hermes_telegram_notify/hooks.py
+index 56fe291..2af4c37 100644
+--- a/hermes_telegram_notify/hooks.py
++++ b/hermes_telegram_notify/hooks.py
+@@ -104,13 +104,14 @@ def _suppress_lifecycle_platform(kwargs: dict[str, Any]) -> bool:
+     """Lifecycle platforms whose own delivery already reaches the operator.
+ 
+     Subagents are children of a root that notifies on its own; Telegram-origin
+-    sessions deliver their normal assistant response through the core Telegram
+-    gateway. Both are suppressed so the plugin does not double-post. Unknown
++    sessions deliver through the core gateway. Cron sessions likewise deliver
++    their output and failures through the scheduler. Suppress their lifecycle
++    copies so the plugin does not double-post. Unknown
+     or missing platform values are intentionally NOT suppressed: fail open to
+     the existing (notifying) behavior rather than silently swallow a real
+     root event.
+     """
+-    return kwargs.get("platform") in {"subagent", "telegram"}
++    return kwargs.get("platform") in {"subagent", "telegram", "cron"}
+ 
+ 
+ def _approval_telegram_origin(kwargs: dict[str, Any]) -> bool:
+diff --git a/tests/test_plugin.py b/tests/test_plugin.py
+index 1c983b1..fdb0ec3 100644
+--- a/tests/test_plugin.py
++++ b/tests/test_plugin.py
+@@ -676,7 +676,8 @@ def test_subagent_completion_is_suppressed_before_root_completion_claim(
+     assert expected in sender.send_message.call_args.args[1]
+ 
+ 
+-def test_telegram_start_is_suppressed_before_root_start_claim(hermes_home, monkeypatch):
++@pytest.mark.parametrize("platform", ["telegram", "cron"])
++def test_delivered_platform_start_is_suppressed_before_root_start_claim(hermes_home, monkeypatch, platform):
+     configure(hermes_home, monkeypatch)
+     sender = Mock()
+     monkeypatch.setattr(hooks, "TelegramClient", lambda *a, **k: sender)
+@@ -688,9 +689,9 @@ def test_telegram_start_is_suppressed_before_root_start_claim(hermes_home, monke
+         "cwd": "/tmp/zorro",
+     }
+ 
+-    # A Telegram-origin session already delivers its reply via the core
+-    # gateway, so no Started message must go out.
+-    hooks.on_pre_llm_call(**payload, platform="telegram")
++    # These platforms already deliver through core or the cron scheduler.
++    # The lifecycle plugin must not send another Started message.
++    hooks.on_pre_llm_call(**payload, platform=platform)
+     assert sender.send_message.call_count == 0
+ 
+     # The ignored Telegram event must not claim the start key for a later
+@@ -709,8 +710,9 @@ def test_telegram_start_is_suppressed_before_root_start_claim(hermes_home, monke
+         ("on_session_end", {"completed": False, "failed": False, "interrupted": True}),
+     ],
+ )
+-def test_telegram_completion_is_suppressed_before_root_completion_claim(
+-    hermes_home, monkeypatch, callback_name, extra,
++@pytest.mark.parametrize("platform", ["telegram", "cron"])
++def test_delivered_platform_completion_is_suppressed_before_root_completion_claim(
++    hermes_home, monkeypatch, callback_name, extra, platform,
+ ):
+     configure(hermes_home, monkeypatch)
+     sender = Mock()
+@@ -724,8 +726,8 @@ def test_telegram_completion_is_suppressed_before_root_completion_claim(
+     }
+ 
+     callback = getattr(hooks, callback_name)
+-    # Telegram-origin completion must not produce a plugin Telegram message.
+-    callback(**payload, platform="telegram")
++    # Core/scheduler delivery must not produce an additional plugin copy.
++    callback(**payload, platform=platform)
+     assert sender.send_message.call_count == 0
+ 
+     # The same identity through an eligible platform still completes, proving

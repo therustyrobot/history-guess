@@ -75,6 +75,10 @@ The daily job uses `wrap_response: off` and the skill requires silent execution:
 
 Response wrapping only controls the header/footer, not independent lifecycle notifications. The installed scheduler constructs cron agents in quiet mode. A manual `cronjob_manage(action="run")` also has an async completion receipt in the invoking chat; do not echo that receipt after a successful puzzle delivery. Investigate the exact text/source of any remaining start/done messages before changing platform-wide notification settings. No separate deployment is required for ordinary final-only scheduled output.
 
+The specific `Hermes · Started` / `Hermes · Completed` metadata messages are emitted independently by the `telegram-notify` lifecycle plugin. Its local fix suppresses `platform="cron"` before state/dedupe claims, just as it already suppresses Telegram-origin sessions and subagents. Scheduler output and genuine scheduler failures remain available; CLI/other-platform lifecycle messages and approval hooks are unchanged. The patch and regression tests are preserved in `maintenance/telegram-notify-cron.patch`; see [notification diagnostics](docs/references/delivery-notifications.md). The deployed plugin passed its full test suite (126 tests) and the running default-profile gateway confirmed hook activation through its supported `reload-plugins` control verb. No paid puzzle was generated for those unit tests.
+
+A future plugin update may replace the local change. Inspect the upstream code before reapplying the saved patch; do not disable the entire plugin to suppress cron duplicates.
+
 ## Spoiler-free image filenames
 
 Never attach a generated/provider path or an archive image directly: the answer can appear in the filename **or a parent directory**, even if the basename is only `clue.webp`.
