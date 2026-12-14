@@ -24,6 +24,8 @@ history-guess/
 ├── archive/             <- every daily run preserved: run_NNN_<event>/ with
 │   │                       clue.webp, reveal.webp, notes.md (see archive/README.md)
 │   └── README.md
+├── scripts/prepare_delivery.py <- spoiler-free random image paths + state update
+├── tests/               <- delivery safety tests
 ├── docs/
 │   └── game-skill.md    <- the Hermes skill file (SKILL.md), rules as Aaron set them
 └── state.json           <- runtime state (used_ids, current_event) - NOT committed;
@@ -67,6 +69,29 @@ Created by the cron at runtime (never committed). Shape:
 
 The state file is the source of truth between the cron session and later chat sessions - both are separate agent sessions, so **always read state.json fresh**; never rely on conversation memory.
 
+## Spoiler-free image filenames
+
+Never attach a generated/provider path or an archive image directly: the answer can appear in the filename **or a parent directory**, even if the basename is only `clue.webp`.
+
+After generating both images and attempting the archive, run:
+
+```bash
+python3 scripts/prepare_delivery.py --state ~/.hermes/history-guess/state.json
+```
+
+The helper makes byte-identical delivery copies in a separate neutral directory:
+
+```text
+~/.hermes/history-guess/delivery/<random UUID>/puzzle_<random UUID>_clue.webp
+~/.hermes/history-guess/delivery/<random UUID>/puzzle_<random UUID>_reveal.webp
+```
+
+The extension matches the source image format. Each new generated pair gets a random ID unrelated to the event or its library position; an unchanged already-prepared pair keeps its ID. The helper atomically updates `current_event.clue_image` and `current_event.reveal_image`, preserving the source paths in `archive_clue_image` and `archive_reveal_image`. Event selection, run number, answers and original files are unchanged.
+
+Use the helper's **exact two-line stdout** for the clue response. On a later reveal, re-read state and use its neutral `reveal_image` path. Preparation failure must not fall back to a spoiler-bearing source path. The helper does not generate images, access the network, send a message, or resume any cron. Descriptive archive folders and notes remain intact for preservation; this does not rename attachments already sent to Telegram.
+
+Run the tests with `python3 -m unittest discover -s tests -v`.
+
 ## Setup on a fresh Hermes instance
 
 ### 1. Files
@@ -95,7 +120,7 @@ Via `cronjob_manage` (deferred tool; load with `tool_describe` first):
 ### 4. Canonical cron prompt
 
 ```
-Post today History Guess puzzle. Event library: /home/harlw/.hermes/history-guess/events.py contains python list EVENTS. State: /home/harlw/.hermes/history-guess/state.json. STEPS: (1) Read state.json (create as empty if missing) with key used_ids (a list of used event ids). Pick the FIRST event in EVENTS whose id is not in used_ids. If all are used, reset used_ids to empty and pick the first event. (2) Write state.json: append chosen id to used_ids, and set current_event = dict with keys id, answer, reveal_text, clue_image, reveal_image (absolute paths after generation), plus the event hint. Also set run_number = number of items in used_ids. (3) Generate TWO images with image_generate, aspect_ratio landscape: the event clue_prompt and its reveal_prompt. (4) ARCHIVE the run before delivering: the git repo is at /home/harlw/.hermes/history-guess-repo. Create folder archive/run_NNN_eventid where NNN is run_number zero-padded to 3 digits and eventid is the event id. Copy the clue image into that folder as clue.webp and the reveal image as reveal.webp, and write notes.md containing the delivery date (UTC date), event id, the event hint, answer, clue_prompt, and reveal_prompt. Then commit and push: cd /home/harlw/.hermes/history-guess-repo, git add -A, git commit -m Archive run NNN (NNN zero-padded run number), then git push origin main. Credentials are handled by the gh credential helper, no token string needed. state.json is gitignored and must NOT be committed. (5) CRITICAL FORMATTING RULE: Your ENTIRE final response must be EXACTLY two lines and nothing else. First line is the MEDIA: path of the clue image. Second line is the caption: Good morning! What do you see? No event name, no id, no explanation, no commentary, no status summary, no extra text of any kind. The whole response is delivered verbatim to the user, so any extra sentence leaks the answer. Write nothing outside those two lines. If the archive push fails, still deliver the clue: archive failure never blocks the morning puzzle.
+Post today History Guess puzzle. Load history-guess-game skill first. Event library: /home/harlw/.hermes/history-guess/events.py contains python list EVENTS. State: /home/harlw/.hermes/history-guess/state.json. STEPS: (1) Read state.json (create as empty if missing) with key used_ids (a list of used event ids). Pick the FIRST event in EVENTS whose id is not in used_ids. If all are used, reset used_ids to empty and pick the first event. (2) Write state.json: append chosen id to used_ids, and set current_event = dict with keys id, answer, reveal_text, clue_image, reveal_image (absolute paths after generation), plus the event hint. Also set run_number = number of items in used_ids. (3) Generate TWO images with image_generate, aspect_ratio landscape: the event clue_prompt and its reveal_prompt. (4) ARCHIVE the run before delivering: the git repo is at /home/harlw/.hermes/history-guess-repo. Create folder archive/run_NNN_eventid where NNN is run_number zero-padded to 3 digits and eventid is the event id. If that folder already exists for another generation, append a unique date or random suffix; never overwrite earlier images or notes. Copy the clue image into that folder as clue.webp and the reveal image as reveal.webp, converting actual image formats if necessary, and write notes.md containing the delivery date (UTC date), event id, the event hint, answer, clue_prompt, and reveal_prompt. Then commit and push only archive changes: cd /home/harlw/.hermes/history-guess-repo, git add -- archive, git commit -m 'Archive puzzle', then git push origin main. Credentials are handled by the gh credential helper, no token string needed. state.json is gitignored and must NOT be committed. (5) SPOILER-FREE DELIVERY: after the archive attempt, make sure state current_event.clue_image and reveal_image point to the generated images or their existing archive copies. Run python3 /home/harlw/.hermes/history-guess-repo/scripts/prepare_delivery.py --state /home/harlw/.hermes/history-guess/state.json. This stages byte-identical copies under neutral random UUID paths and updates both image paths in state, retaining archive source paths separately. Use ONLY these neutral delivery copies, never source or archive paths, even on retries. Filenames and all delivery parent directories must contain no event name, event id, answer fragment, or library index. If delivery preparation fails, report a real blocker without the answer; do not send a spoiler-bearing path. (6) CRITICAL FORMATTING RULE: on success your ENTIRE final response must be EXACTLY the two lines printed by prepare_delivery.py and nothing else: first the neutral clue MEDIA path, second Good morning! What do you see? No event name, no id, no explanation, no commentary, no status summary, no vignette, no extra text of any kind. Archive push failure alone must not block clue delivery; still run delivery preparation and use its neutral path. Do not create, resume, or otherwise change any cron schedule from this run.
 ```
 
 ### 5. Reveal flow (in chat, any session)
@@ -103,12 +128,13 @@ Post today History Guess puzzle. Event library: /home/harlw/.hermes/history-gues
 When the player guesses or says "stumped":
 
 1. Read `~/.hermes/history-guess/state.json` -> `current_event`.
-2. Post the `reveal_image` (`MEDIA:/abs/path`), then `answer`, then `reveal_text`.
+2. Run the delivery helper if this pair has not been prepared, re-read state, then post its neutral `reveal_image` (`MEDIA:/abs/path`), followed by `answer` and `reveal_text`. Never attach an archive/provider source path directly.
 3. If the guess is wrong but close, acknowledge and hint; reveal on the right answer or when the player gives up.
 
 ## Rules (as Aaron set them)
 
 - Not too obvious: no recognizable faces, no in-image text that gives it away, no event names listed in chat.
+- **No filename or path spoilers:** send random-ID delivery copies for both clue and reveal; never send event-named source/archive paths.
 - **Clue delivery is image-only** - caption is exactly "Good morning! What do you see?" Nothing else.
 - **Reveal style: original/evocative storytelling.** A plain, concise rewrite was tested and rejected ("i liked the first/original better"). Keep imagery, stakes, and the punchy "the part people forget" details.
 - Images: risograph and/or halftone style. Style is per-event in the library, so switching styles (woodcut, blueprint, charcoal) is a library edit, not a code change.
