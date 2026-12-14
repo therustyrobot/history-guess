@@ -69,6 +69,12 @@ Created by the cron at runtime (never committed). Shape:
 
 The state file is the source of truth between the cron session and later chat sessions - both are separate agent sessions, so **always read state.json fresh**; never rely on conversation memory.
 
+## Output-only delivery
+
+The daily job uses `wrap_response: off` and the skill requires silent execution: no start acknowledgement, progress narration, or success/completion announcement. Only the final clue image and caption are delivered by the scheduler; the run must not send an additional message itself. Foreground tool calls avoid unnecessary background-process notices. Real failure alerts remain enabled.
+
+Response wrapping only controls the header/footer, not independent lifecycle notifications. The installed scheduler constructs cron agents in quiet mode. A manual `cronjob_manage(action="run")` also has an async completion receipt in the invoking chat; do not echo that receipt after a successful puzzle delivery. Investigate the exact text/source of any remaining start/done messages before changing platform-wide notification settings. No separate deployment is required for ordinary final-only scheduled output.
+
 ## Spoiler-free image filenames
 
 Never attach a generated/provider path or an archive image directly: the answer can appear in the filename **or a parent directory**, even if the basename is only `clue.webp`.
@@ -115,6 +121,7 @@ Via `cronjob_manage` (deferred tool; load with `tool_describe` first):
 - **schedule:** `0 13 * * *` (daily 8am UTC-5 / 7am UTC-6 - adjust to the player's timezone)
 - **deliver:** `telegram:<chat_id>` (or whatever channel the player uses; `attach_to_session: true` so replies continue the thread)
 - **skills:** `["history-guess-game"]`
+- **wrap_response:** `"off"` (deliver raw puzzle output, no cron header/footer)
 - **prompt:** (self-contained; the cron agent has no chat context) - full canonical prompt below.
 
 ### 4. Canonical cron prompt
